@@ -1,0 +1,139 @@
+name: Deploy Admin
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+  OSS_REGION: oss-cn-hangzhou
+  OSS_BUCKET: pro-hive-admin
+  CDN_DOMAIN: admin.yisuitec.com
+  S3_BUCKET: admin.yisuitec.com
+  CLOUDFRONT_ID: E25WIQ8S85NF3I
+  VITE_API_BASE_URL: https://mainapi.yisuitec.com/api
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Build
+        run: |
+          npm ci
+          npx tsc -b && npx vite build
+        env:
+          VITE_API_BASE_URL: ${{ env.VITE_API_BASE_URL }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  deploy-aliyun:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Setup ossutil
+        uses: manyuanrong/setup-ossutil@v3.0
+        with:
+          endpoint: ${{ env.OSS_REGION }}.aliyuncs.com
+          access-key-id: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
+          access-key-secret: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
+
+      - name: Deploy to OSS
+        run: |
+          ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
+
+      - name: Install aliyun-cli
+        run: |
+          curl -L -o aliyun-cli-linux-latest-amd64.tgz https://aliyuncli.alicdn.com/aliyun-cli-linux-latest-amd64.tgz
+          tar -xzf aliyun-cli-linux-latest-amd64.tgz
+          sudo mv aliyun /usr/local/bin/
+
+      - name: Refresh CDN Cache
+        run: |
+          aliyun configure set \
+            --access-key-id "${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}" \
+            --access-key-secret "${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}" \
+            --region "${{ env.OSS_REGION }}"
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://${{ env.CDN_DOMAIN }}/" \
+            --ObjectType Directory
+
+  deploy-aws:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-northeast-1
+
+      - name: Deploy to S3
+        run: |
+          aws s3 sync ./dist s3://${{ env.S3_BUCKET }}/ --exclude "*.map" --delete
+
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ env.CLOUDFRONT_ID }} \
+            --paths "/*"
+
+  notify:
+    needs: [deploy-aliyun, deploy-aws]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Send Feishu Notification
+        env:
+          WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
+        run: |
+          ALIYUN_STATUS="${{ needs.deploy-aliyun.result }}"
+          AWS_STATUS="${{ needs.deploy-aws.result }}"
+
+          if [ "$ALIYUN_STATUS" == "success" ] && [ "$AWS_STATUS" == "success" ]; then
+            EMOJI="✅"
+            TITLE="Admin 双云部署成功"
+          else
+            EMOJI="❌"
+            TITLE="Admin 部署异常 (阿里云:${ALIYUN_STATUS} AWS:${AWS_STATUS})"
+          fi
+
+          COMMIT_MSG=$(echo "${{ github.event.head_commit.message || 'manual trigger' }}" | tr '\n' ' ' | cut -c1-100)
+
+          MESSAGE=$(printf "%s %s\n项目：admin\n编号：#%s\n分支：%s\n提交：%s\n作者：%s\n版本：%s" \
+            "$EMOJI" "$TITLE" \
+            "${{ github.run_number }}" \
+            "${{ github.ref_name }}" \
+            "$COMMIT_MSG" \
+            "${{ github.actor }}" \
+            "${GITHUB_SHA:0:7}")
+
+          curl -s -X POST "$WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg text "$MESSAGE" '{msg_type:"text",content:{text:$text}}')"
