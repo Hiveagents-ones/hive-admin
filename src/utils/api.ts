@@ -306,6 +306,51 @@ export function getDesignSessions(params?: PageParams) {
   return request.get<PaginatedResponse<AdminDesignSession>>("/admin/design-sessions/", { params });
 }
 
+// ============ Notifications ============
+
+export interface AdminNotification {
+  id: string;
+  recipient: number;
+  recipient_username: string;
+  tenant: string | null;
+  notification_type: string;
+  title: string;
+  content: string;
+  link: string;
+  is_read: boolean;
+  read_at: string | null;
+  metadata: Record<string, unknown>;
+  created_by: number | null;
+  created_at: string;
+}
+
+export interface SendNotificationParams {
+  notification_type: string;
+  title: string;
+  content?: string;
+  link?: string;
+  metadata?: Record<string, unknown>;
+  user_ids?: number[];
+  tenant_id?: string;
+  broadcast?: boolean;
+}
+
+export function getNotifications(params?: PageParams) {
+  return request.get<PaginatedResponse<AdminNotification>>("/admin/notifications/", { params });
+}
+
+export function sendNotification(data: SendNotificationParams) {
+  return request.post("/admin/notifications/send/", data);
+}
+
+export function broadcastNotification(data: SendNotificationParams) {
+  return request.post("/admin/notifications/broadcast/", data);
+}
+
+export function deleteNotification(id: string) {
+  return request.delete(`/admin/notifications/${id}/`);
+}
+
 // ============ Tickets ============
 
 export interface AdminTicket {

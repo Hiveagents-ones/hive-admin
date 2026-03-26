@@ -20,6 +20,7 @@ const Requirements = lazy(() => import("../pages/Requirements"));
 const Files = lazy(() => import("../pages/Files"));
 const DesignSessions = lazy(() => import("../pages/DesignSessions"));
 const Tickets = lazy(() => import("../pages/Tickets"));
+const Notifications = lazy(() => import("../pages/Notifications"));
 
 const Agents = lazy(() => import("../pages/Agents"));
 const TeamMembers = lazy(() => import("../pages/TeamMembers"));
@@ -86,6 +87,7 @@ const router = createBrowserRouter([
       { path: "files", element: <LazyPage><Files /></LazyPage> },
       { path: "design-sessions", element: <LazyPage><DesignSessions /></LazyPage> },
       { path: "tickets", element: <LazyPage><Tickets /></LazyPage> },
+      { path: "notifications", element: <LazyPage><Notifications /></LazyPage> },
 
       // Agent Center
       { path: "agents", element: <LazyPage><Agents /></LazyPage> },

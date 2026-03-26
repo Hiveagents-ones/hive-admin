@@ -26,6 +26,7 @@ import {
   FileTextOutlined,
   HighlightOutlined,
   AlertOutlined,
+  BellOutlined,
   DollarOutlined,
   LineChartOutlined,
   ClockCircleOutlined,
@@ -79,6 +80,7 @@ const menuItems: MenuProps["items"] = [
     children: [
       { key: "/agents", icon: <RobotOutlined />, label: "Agent" },
       { key: "/tickets", icon: <AlertOutlined />, label: "工单" },
+      { key: "/notifications", icon: <BellOutlined />, label: "通知管理" },
     ],
   },
   {
