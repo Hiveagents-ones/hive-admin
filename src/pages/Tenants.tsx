@@ -94,16 +94,16 @@ export default function Tenants() {
     { title: "用户", dataIndex: "user_count", width: 60 },
     { title: "项目", dataIndex: "project_count", width: 60 },
     {
-      title: "余额 (USD)",
+      title: "余额 (CNY)",
       dataIndex: "wallet_balance",
       width: 120,
-      render: (v: string) => `$${parseFloat(v).toFixed(2)}`,
+      render: (v: string) => `¥${parseFloat(v).toFixed(2)}`,
     },
     {
       title: "透支额度",
       dataIndex: "overdraft_limit",
       width: 100,
-      render: (v: string) => `$${parseFloat(v).toFixed(2)}`,
+      render: (v: string) => `¥${parseFloat(v).toFixed(2)}`,
     },
     {
       title: "状态",
@@ -156,7 +156,7 @@ export default function Tenants() {
         cancelText="取消"
       >
         <div style={{ marginBottom: 12 }}>
-          <div style={{ marginBottom: 4, color: "#666" }}>当前余额: ${selected ? parseFloat(selected.wallet_balance).toFixed(2) : "0.00"}</div>
+          <div style={{ marginBottom: 4, color: "#666" }}>当前余额: ¥{selected ? parseFloat(selected.wallet_balance).toFixed(2) : "0.00"}</div>
         </div>
         <div style={{ marginBottom: 12 }}>
           <label style={{ display: "block", marginBottom: 4 }}>调整金额 (正数充值/负数扣减)</label>

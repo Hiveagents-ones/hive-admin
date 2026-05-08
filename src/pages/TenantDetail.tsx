@@ -207,7 +207,7 @@ export default function TenantDetail() {
       title: "余额",
       dataIndex: "balance_after",
       width: 110,
-      render: (v: string) => `$${parseFloat(v).toFixed(4)}`,
+      render: (v: string) => `¥${parseFloat(v).toFixed(4)}`,
     },
     { title: "说明", dataIndex: "description", ellipsis: true },
     {
@@ -292,8 +292,8 @@ export default function TenantDetail() {
         <Descriptions.Item label="状态">
           {summary.is_active ? <Tag color="green">活跃</Tag> : <Tag>停用</Tag>}
         </Descriptions.Item>
-        <Descriptions.Item label="余额 (USD)">${parseFloat(summary.wallet_balance).toFixed(2)}</Descriptions.Item>
-        <Descriptions.Item label="透支额度">${parseFloat(summary.overdraft_limit).toFixed(2)}</Descriptions.Item>
+        <Descriptions.Item label="余额 (CNY)">¥{parseFloat(summary.wallet_balance).toFixed(2)}</Descriptions.Item>
+        <Descriptions.Item label="透支额度">¥{parseFloat(summary.overdraft_limit).toFixed(2)}</Descriptions.Item>
         <Descriptions.Item label="用户数">{summary.user_count}</Descriptions.Item>
         <Descriptions.Item label="项目数">{summary.project_count}</Descriptions.Item>
         <Descriptions.Item label="执行次数">{summary.execution_count}</Descriptions.Item>
@@ -384,7 +384,7 @@ export default function TenantDetail() {
       >
         <div style={{ marginBottom: 12 }}>
           <div style={{ marginBottom: 4, color: "#666" }}>
-            当前余额: ${parseFloat(summary.wallet_balance).toFixed(2)}
+            当前余额: ¥{parseFloat(summary.wallet_balance).toFixed(2)}
           </div>
         </div>
         <div style={{ marginBottom: 12 }}>
