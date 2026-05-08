@@ -79,6 +79,7 @@ const menuItems: MenuProps["items"] = [
     label: "系统",
     children: [
       { key: "/agents", icon: <RobotOutlined />, label: "Agent" },
+      { key: "/llm-configs", icon: <ThunderboltOutlined />, label: "LLM 配置" },
       { key: "/tickets", icon: <AlertOutlined />, label: "工单" },
       { key: "/notifications", icon: <BellOutlined />, label: "通知管理" },
     ],
@@ -171,13 +172,13 @@ export default function AdminLayout() {
   ];
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
+    <Layout style={{ height: "100vh" }}>
       <Sider
         trigger={null}
         collapsible
         collapsed={collapsed}
         width={220}
-        style={{ borderRight: "1px solid #eee" }}
+        style={{ borderRight: "1px solid #eee", overflow: "auto", height: "100vh" }}
       >
         {/* Logo */}
         <div
@@ -256,7 +257,7 @@ export default function AdminLayout() {
             </span>
           </Dropdown>
         </Header>
-        <Content style={{ margin: 24, padding: 24, background: "#fff", borderRadius: 4 }}>
+        <Content style={{ margin: 24, padding: 24, background: "#fff", borderRadius: 4, overflow: "auto" }}>
           <Outlet />
         </Content>
       </Layout>

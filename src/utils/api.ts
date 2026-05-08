@@ -803,3 +803,58 @@ export interface EnhancedDashboardStats extends DashboardStats {
   top_tenants: TopTenant[];
   recent_executions: RecentExecution[];
 }
+
+// ============ LLM Config ============
+
+export interface AdminLLMConfig {
+  id: number;
+  purpose: string;
+  provider: string;
+  base_url: string;
+  model_id: string;
+  api_key_set: boolean;
+  auth_token_set: boolean;
+  extra: Record<string, unknown>;
+  is_active: boolean;
+  description: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminLLMConfigWrite {
+  purpose: string;
+  provider: string;
+  base_url: string;
+  model_id?: string;
+  api_key?: string;
+  auth_token?: string;
+  extra?: Record<string, unknown>;
+  is_active?: boolean;
+  description?: string;
+}
+
+export interface LLMTestResult {
+  ok: boolean;
+  status: number | null;
+  detail: string;
+}
+
+export function getLLMConfigs(params?: PageParams) {
+  return request.get<PaginatedResponse<AdminLLMConfig>>("/admin/llm-configs/", { params });
+}
+
+export function createLLMConfig(data: AdminLLMConfigWrite) {
+  return request.post<AdminLLMConfig>("/admin/llm-configs/", data);
+}
+
+export function updateLLMConfig(id: number, data: Partial<AdminLLMConfigWrite>) {
+  return request.patch<AdminLLMConfig>(`/admin/llm-configs/${id}/`, data);
+}
+
+export function deleteLLMConfig(id: number) {
+  return request.delete(`/admin/llm-configs/${id}/`);
+}
+
+export function testLLMConfig(id: number) {
+  return request.post<LLMTestResult>(`/admin/llm-configs/${id}/test/`);
+}

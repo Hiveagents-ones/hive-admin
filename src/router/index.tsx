@@ -37,6 +37,8 @@ const Wallets = lazy(() => import("../pages/Wallets"));
 const PaymentOrders = lazy(() => import("../pages/PaymentOrders"));
 const UsageRecords = lazy(() => import("../pages/UsageRecords"));
 
+const LLMConfigs = lazy(() => import("../pages/LLMConfigs"));
+
 const ExecutionRecords = lazy(() => import("../pages/ExecutionRecords"));
 const TimelineEvents = lazy(() => import("../pages/TimelineEvents"));
 
@@ -107,6 +109,9 @@ const router = createBrowserRouter([
       { path: "wallets", element: <LazyPage><Wallets /></LazyPage> },
       { path: "payment-orders", element: <LazyPage><PaymentOrders /></LazyPage> },
       { path: "usage-records", element: <LazyPage><UsageRecords /></LazyPage> },
+
+      // LLM Config
+      { path: "llm-configs", element: <LazyPage><LLMConfigs /></LazyPage> },
 
       // Observability
       { path: "execution-records", element: <LazyPage><ExecutionRecords /></LazyPage> },
