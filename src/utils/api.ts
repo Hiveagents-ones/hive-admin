@@ -809,6 +809,8 @@ export interface EnhancedDashboardStats extends DashboardStats {
 export interface AdminLLMConfig {
   id: number;
   purpose: string;
+  profile: number | null;
+  profile_name: string | null;
   provider: string;
   base_url: string;
   model_id: string;
@@ -822,9 +824,10 @@ export interface AdminLLMConfig {
 }
 
 export interface AdminLLMConfigWrite {
-  purpose: string;
-  provider: string;
-  base_url: string;
+  purpose?: string;
+  profile?: number | null;
+  provider?: string;
+  base_url?: string;
   model_id?: string;
   api_key?: string;
   auth_token?: string;
@@ -857,4 +860,52 @@ export function deleteLLMConfig(id: number) {
 
 export function testLLMConfig(id: number) {
   return request.post<LLMTestResult>(`/admin/llm-configs/${id}/test/`);
+}
+
+// ============ LLM Profile ============
+
+export interface AdminLLMProfile {
+  id: number;
+  name: string;
+  provider: string;
+  base_url: string;
+  default_model_id: string;
+  api_key_set: boolean;
+  auth_token_set: boolean;
+  extra: Record<string, unknown>;
+  description: string;
+  config_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminLLMProfileWrite {
+  name: string;
+  provider: string;
+  base_url: string;
+  default_model_id?: string;
+  api_key?: string;
+  auth_token?: string;
+  extra?: Record<string, unknown>;
+  description?: string;
+}
+
+export function getLLMProfiles(params?: PageParams) {
+  return request.get<PaginatedResponse<AdminLLMProfile>>("/admin/llm-profiles/", { params });
+}
+
+export function createLLMProfile(data: AdminLLMProfileWrite) {
+  return request.post<AdminLLMProfile>("/admin/llm-profiles/", data);
+}
+
+export function updateLLMProfile(id: number, data: Partial<AdminLLMProfileWrite>) {
+  return request.patch<AdminLLMProfile>(`/admin/llm-profiles/${id}/`, data);
+}
+
+export function deleteLLMProfile(id: number) {
+  return request.delete(`/admin/llm-profiles/${id}/`);
+}
+
+export function testLLMProfile(id: number) {
+  return request.post<LLMTestResult>(`/admin/llm-profiles/${id}/test/`);
 }

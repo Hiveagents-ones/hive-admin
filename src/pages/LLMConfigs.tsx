@@ -20,7 +20,9 @@ import {
   updateLLMConfig,
   deleteLLMConfig,
   testLLMConfig,
+  getLLMProfiles,
   type AdminLLMConfig,
+  type AdminLLMProfile,
 } from "../utils/api";
 
 const PURPOSE_LABELS: Record<string, string> = {
@@ -47,15 +49,23 @@ const PROVIDER_OPTIONS = [
 
 export default function LLMConfigs() {
   const [data, setData] = useState<AdminLLMConfig[]>([]);
+  const [profiles, setProfiles] = useState<AdminLLMProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AdminLLMConfig | null>(null);
   const [form] = Form.useForm();
+  const selectedProfileId = Form.useWatch("profile", form);
 
   const fetchData = () => {
     setLoading(true);
-    getLLMConfigs({ page: 1 })
-      .then(({ data: res }) => setData(res.results))
+    Promise.all([
+      getLLMConfigs({ page: 1 }),
+      getLLMProfiles({ page: 1 }),
+    ])
+      .then(([cfgRes, profRes]) => {
+        setData(cfgRes.data.results);
+        setProfiles(profRes.data.results);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   };
@@ -65,7 +75,7 @@ export default function LLMConfigs() {
   const openCreate = () => {
     setEditing(null);
     form.resetFields();
-    form.setFieldsValue({ is_active: true, provider: "dashscope" });
+    form.setFieldsValue({ is_active: true });
     setModalOpen(true);
   };
 
@@ -73,6 +83,7 @@ export default function LLMConfigs() {
     setEditing(row);
     form.setFieldsValue({
       purpose: row.purpose,
+      profile: row.profile,
       provider: row.provider,
       base_url: row.base_url,
       model_id: row.model_id,
@@ -142,15 +153,27 @@ export default function LLMConfigs() {
         <Tag color="blue">{PURPOSE_LABELS[v] ?? v}</Tag>
       ),
     },
-    { title: "Provider", dataIndex: "provider", width: 110 },
-    { title: "Model", dataIndex: "model_id", ellipsis: true, width: 200 },
-    { title: "Base URL", dataIndex: "base_url", ellipsis: true },
+    {
+      title: "Profile",
+      dataIndex: "profile_name",
+      width: 160,
+      render: (v: string | null) =>
+        v ? <Tag color="purple">{v}</Tag> : <Tag>独立配置</Tag>,
+    },
+    {
+      title: "Provider",
+      dataIndex: "provider",
+      width: 110,
+      render: (v: string) => v || <span style={{ color: "#999" }}>(随 profile)</span>,
+    },
+    { title: "Model", dataIndex: "model_id", ellipsis: true, width: 200, render: (v: string) => v || <span style={{ color: "#999" }}>(随 profile)</span> },
+    { title: "Base URL", dataIndex: "base_url", ellipsis: true, render: (v: string) => v || <span style={{ color: "#999" }}>(随 profile)</span> },
     {
       title: "Key",
       dataIndex: "api_key_set",
       width: 70,
-      render: (v: boolean) =>
-        v ? <Tag color="green">已设</Tag> : <Tag color="red">未设</Tag>,
+      render: (v: boolean, row: AdminLLMConfig) =>
+        v ? <Tag color="green">已设</Tag> : (row.profile ? <Tag color="cyan">随 profile</Tag> : <Tag color="red">未设</Tag>),
     },
     {
       title: "启用",
@@ -230,23 +253,58 @@ export default function LLMConfigs() {
             />
           </Form.Item>
           <Form.Item
+            name="profile"
+            label="绑定 Profile (推荐)"
+            tooltip="选了 profile 后,下面的 Provider/URL/Key 字段都可以留空,缺省走 profile;填了就覆盖 profile。"
+          >
+            <Select
+              allowClear
+              placeholder="独立配置(留空)"
+              options={profiles.map((p) => ({
+                value: p.id,
+                label: `${p.name} — ${p.provider}`,
+              }))}
+            />
+          </Form.Item>
+          {selectedProfileId && (
+            <div
+              style={{
+                background: "#fafafa",
+                padding: 12,
+                borderRadius: 4,
+                marginBottom: 12,
+                fontSize: 12,
+                color: "#666",
+              }}
+            >
+              已绑定 profile;以下字段**留空跟 profile**,**填值则覆盖 profile**。
+            </div>
+          )}
+          <Form.Item
             name="provider"
-            label="Provider"
-            rules={[{ required: true }]}
+            label={selectedProfileId ? "Provider 覆盖(可选)" : "Provider"}
+            rules={selectedProfileId ? [] : [{ required: true }]}
           >
             <Select
               options={PROVIDER_OPTIONS.map((p) => ({ value: p, label: p }))}
               showSearch
+              allowClear={!!selectedProfileId}
+              placeholder={selectedProfileId ? "(随 profile)" : undefined}
             />
           </Form.Item>
           <Form.Item
             name="base_url"
-            label="Base URL"
-            rules={[{ required: true, type: "url" }]}
+            label={selectedProfileId ? "Base URL 覆盖(可选)" : "Base URL"}
+            rules={
+              selectedProfileId ? [{ type: "url" }] : [{ required: true, type: "url" }]
+            }
           >
-            <Input placeholder="https://dashscope.aliyuncs.com/apps/anthropic" />
+            <Input placeholder={selectedProfileId ? "(随 profile)" : "https://..."} />
           </Form.Item>
-          <Form.Item name="model_id" label="Model">
+          <Form.Item
+            name="model_id"
+            label="Model (留空走 profile.default_model_id)"
+          >
             <Input placeholder="qwen3.5-plus / claude-opus-4-7 / BAAI/bge-large-zh-v1.5" />
           </Form.Item>
           <Form.Item
@@ -254,7 +312,9 @@ export default function LLMConfigs() {
             label={
               <Tooltip
                 title={
-                  editing?.api_key_set
+                  selectedProfileId
+                    ? "留空表示用 profile 的 key;填了则覆盖 profile"
+                    : editing?.api_key_set
                     ? "留空表示保持原值;输入新值会覆盖"
                     : "首次必填"
                 }
@@ -263,11 +323,19 @@ export default function LLMConfigs() {
                 {editing?.api_key_set && <Tag color="green">已设</Tag>}
               </Tooltip>
             }
-            rules={editing?.api_key_set ? [] : [{ required: true }]}
+            rules={
+              selectedProfileId || editing?.api_key_set
+                ? []
+                : [{ required: true }]
+            }
           >
             <Input.Password
               placeholder={
-                editing?.api_key_set ? "(留空保持原值)" : "sk-..."
+                selectedProfileId
+                  ? "(留空走 profile)"
+                  : editing?.api_key_set
+                  ? "(留空保持原值)"
+                  : "sk-..."
               }
             />
           </Form.Item>

@@ -38,6 +38,7 @@ const PaymentOrders = lazy(() => import("../pages/PaymentOrders"));
 const UsageRecords = lazy(() => import("../pages/UsageRecords"));
 
 const LLMConfigs = lazy(() => import("../pages/LLMConfigs"));
+const LLMProfiles = lazy(() => import("../pages/LLMProfiles"));
 
 const ExecutionRecords = lazy(() => import("../pages/ExecutionRecords"));
 const TimelineEvents = lazy(() => import("../pages/TimelineEvents"));
@@ -111,6 +112,7 @@ const router = createBrowserRouter([
       { path: "usage-records", element: <LazyPage><UsageRecords /></LazyPage> },
 
       // LLM Config
+      { path: "llm-profiles", element: <LazyPage><LLMProfiles /></LazyPage> },
       { path: "llm-configs", element: <LazyPage><LLMConfigs /></LazyPage> },
 
       // Observability

@@ -79,6 +79,7 @@ const menuItems: MenuProps["items"] = [
     label: "系统",
     children: [
       { key: "/agents", icon: <RobotOutlined />, label: "Agent" },
+      { key: "/llm-profiles", icon: <CloudServerOutlined />, label: "LLM Profiles" },
       { key: "/llm-configs", icon: <ThunderboltOutlined />, label: "LLM 配置" },
       { key: "/tickets", icon: <AlertOutlined />, label: "工单" },
       { key: "/notifications", icon: <BellOutlined />, label: "通知管理" },
